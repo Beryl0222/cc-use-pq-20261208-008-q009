@@ -5,13 +5,13 @@ import { basename, dirname, resolve } from 'node:path';
 import { demand, exact, integer, key, object } from './events.js';
 import { createScan, fault } from '../run/scan.js';
 
-interface Part {
+export interface Part {
   name: string;
   bytes: number;
   hash: string;
 }
 
-interface Manifest {
+export interface Manifest {
   name: string;
   parts: Part[];
 }
@@ -45,6 +45,8 @@ class PartFailure extends Error {
     super(issue + '：' + part);
   }
 }
+
+export { PartFailure };
 
 export async function inspectParts(path: string, manifest: Manifest, chunk: number) {
   integer(chunk, 'chunk', 0, 1, 1024 * 1024);
@@ -98,7 +100,19 @@ export function sourceParts(slices: Slice[], from: number, to: number) {
   return result;
 }
 
+interface PartError {
+  part: string;
+  offset: number;
+  issue: string;
+}
+
+function isPartError(error: unknown): error is PartError {
+  return error instanceof Error && typeof (error as { part?: unknown }).part === 'string' &&
+    typeof (error as { offset?: unknown }).offset === 'number' &&
+    typeof (error as { issue?: unknown }).issue === 'string';
+}
+
 export function multipartError(error: unknown) {
-  if (error instanceof PartFailure) return { issue:error.issue, part:error.part,offset:error.offset };
+  if (isPartError(error)) return { issue: error.issue, part: error.part, offset: error.offset };
   return fault(error);
 }

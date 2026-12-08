@@ -1,5 +1,8 @@
 import { listReceipts, outcomeFor } from './view/receipts.js';
 import { inspectParts, multipartError, readManifest, sourceParts } from './protocol/manifest.js';
+import { scanParts } from './protocol/gaps.js';
+import { fullHandoff, gapHandoff } from './view/gap-handoff.js';
+import { bindHandoffRecord, loadHandoffRecord, recheckParts } from './replay/recheck.js';
 import { readAreas, reviewAreas } from './view/areas.js';
 import { handoff, readDesk } from './view/handoff.js';
 import { diagnose } from './view/diagnose.js';
@@ -21,6 +24,8 @@ const commands = {
   locate: ['file','from','to','chunk'],
   encode: ['events','output'],
   parts: ['file','chunk','from','to'],
+  'parts-gap': ['file','desk','chunk','save'],
+  recheck: ['file','record','chunk'],
   areas: ['file','layout','chunk'],
   handoff: ['file','desk','chunk','save'],
   certify: ['file','district','sector','from','to','chunk','save'],
@@ -104,6 +109,26 @@ async function execute(command: Command, options: Options): Promise<unknown> {
     const to = options.has('to') ? options.index('to',from+1) : total;
     demand(to <= total,'to',to,'证据范围超出清单');
     return {name,total,receipts:ledger.receipts,parts:sourceParts(slices,from,to)};
+  }
+  if (command === 'parts-gap') {
+    const manifest = readManifest(await readObject(file,262_144));
+    const desk = readDesk(await readObject(options.get('desk'),262_144));
+    const scan = await scanParts(file,manifest,chunk,false);
+    const body = scan.gaps.length === 0 ? fullHandoff(scan,desk) : gapHandoff(scan,desk);
+    const report = {
+      mode: scan.gaps.length === 0 ? ('complete' as const) : ('limited' as const),
+      complete: scan.gaps.length === 0,
+      ...body,
+    };
+    if (options.has('save')) {
+      await writeJson(options.get('save'), bindHandoffRecord(manifest,chunk,scan));
+    }
+    return { ...report, missing: scan.missing, gaps: scan.gaps };
+  }
+  if (command === 'recheck') {
+    const record = await loadHandoffRecord(options.get('record'));
+    const result = await recheckParts(file,record);
+    return { manifest: record.manifest.name, ...result };
   }
   if (command === 'diagnose') {
     const sizes = options.get('chunks','1,127,4096').split(',').map(validateChunkSize);

@@ -24,13 +24,17 @@ export interface RawFrame {
 type Phase = 'marker' | 'length' | 'checksum' | 'payload' | 'newline';
 
 export const maximumFrame = 65_536;
-const startMarker = 0x40;
+export const startMarker = 0x40;
 const separator = 0x3a;
 const lineEnd = 0x0a;
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 function digit(byte: number): boolean {
   return byte >= 48 && byte <= 57;
+}
+
+function demandGap(value: boolean, message: string): void {
+  if (!value) throw new RangeError(message);
 }
 
 function lowerHex(byte: number): boolean {
@@ -58,6 +62,21 @@ export class FrameReader {
   get position(): number { return this.offset; }
 
   atBoundary(): boolean { return !this.stopped && this.phase === 'marker'; }
+
+  /**
+   * 跳过一段无法核实的字节（缺片）。缺片可能打断当前帧：被打断的帧无法
+   * 恢复，解析状态回到帧边界，绝对坐标继续推进，使后续分片仍按拼接坐标解析。
+   * 在帧边界调用时没有被打断的帧，frameStart 即当前位置；否则返回当前帧起点。
+   */
+  skipGap(length: number): { frameStart: number; resumingAt: number } {
+    if (this.stopped) throw new Error('reader already stopped');
+    demandGap(Number.isSafeInteger(length) && length >= 0, 'gap length outside supported range');
+    const frameStart = this.phase === 'marker' ? this.offset : this.start;
+    const resumingAt = this.offset + length;
+    this.offset = resumingAt;
+    this.reset();
+    return { frameStart, resumingAt };
+  }
 
   private fail(reason: WireIssue, offset: number): never {
     this.stopped = true;
