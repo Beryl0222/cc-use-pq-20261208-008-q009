@@ -1,0 +1,47 @@
+[
+  {
+    "kind": "begin",
+    "batch": "first",
+    "district": "north",
+    "observed": "2026-12-08T02:30:00Z",
+    "count": 3
+  },
+  {
+    "kind": "sample",
+    "batch": "first",
+    "seq": 1,
+    "strip": "band1",
+    "sector": "east",
+    "from": 2,
+    "to": 12,
+    "state": "clear",
+    "note": "早班岸站"
+  },
+  {
+    "kind": "sample",
+    "batch": "first",
+    "seq": 2,
+    "strip": "band2",
+    "sector": "east",
+    "from": 8,
+    "to": 15,
+    "state": "drift",
+    "note": "复测见浮冰 🧊"
+  },
+  {
+    "kind": "sample",
+    "batch": "first",
+    "seq": 3,
+    "strip": "band3",
+    "sector": "east",
+    "from": 15,
+    "to": 19,
+    "state": "unknown",
+    "note": "待补测"
+  },
+  {
+    "kind": "commit",
+    "batch": "first",
+    "count": 3
+  }
+]

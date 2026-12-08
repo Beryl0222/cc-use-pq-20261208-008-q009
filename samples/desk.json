@@ -1,0 +1,27 @@
+{
+  "name": "night",
+  "layout": {
+    "network": "bay",
+    "maxUnknown": 25,
+    "areas": [
+      {
+        "id": "front",
+        "district": "north",
+        "sector": "east",
+        "from": 0,
+        "to": 20
+      },
+      {
+        "id": "outer",
+        "district": "south",
+        "sector": "west",
+        "from": 5,
+        "to": 11
+      }
+    ]
+  },
+  "focus": [
+    "front"
+  ],
+  "maximumEvidence": 10
+}
